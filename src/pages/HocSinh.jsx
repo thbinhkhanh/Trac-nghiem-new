@@ -349,13 +349,6 @@ if (mode === "ktdk") {
 
   const result = subjectData?.ktdk?.[hocKyCode] || {};
 
-  console.log("KIỂM TRA KẾT QUẢ KTĐK:", {
-    studentId: data?.maDinhDanh,
-    subjectKey,
-    hocKyCode,
-    result,
-  });
-
   return result;
 }
 

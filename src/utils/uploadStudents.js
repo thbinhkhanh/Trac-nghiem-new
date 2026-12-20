@@ -81,8 +81,6 @@ export const uploadStudents = async ({
       throw new Error("Không xác định được tên lớp từ file Excel!");
     }
 
-    console.log("Danh sách lớp từ tên file:", fileClasses);
-
     /* ================= 4. GHI DANH SÁCH LỚP TRƯỚC ================= */
 
     const yearDocId = yearKey.replace(/-/g, "_");
@@ -111,11 +109,6 @@ export const uploadStudents = async ({
       classListRef,
       { list: updatedList },
       { merge: true }
-    );
-
-    console.log(
-      `${LOG} ĐÃ GHI DANH SÁCH LỚP:`,
-      updatedList
     );
 
     /* ================= 5. ĐỌC EXCEL SAU KHI GHI LỚP ================= */
@@ -205,9 +198,6 @@ export const uploadStudents = async ({
 
         validCount++;
       });
-
-      console.log("Số học sinh hợp lệ:", validCount);
-      console.log("Số dòng không hợp lệ:", invalidCount);
 
       console.groupEnd();
     }
@@ -325,8 +315,6 @@ export const uploadStudents = async ({
         const path =
           `USERS/${username}/${studentCollection}/${lop}/HOCSINH/${ma}`;
 
-        console.log("GHI:", path);
-
         batch.set(
           doc(
             db,
@@ -393,11 +381,6 @@ export const uploadStudents = async ({
         empty: snap.empty,
       });
     }
-
-    console.log("KẾT QUẢ KIỂM TRA:", verifyResult);
-
-    console.groupEnd();
-    console.groupEnd();
 
   } catch (error) {
     console.error(`${LOG} LỖI TOÀN BỘ QUÁ TRÌNH:`, {
