@@ -1,15 +1,24 @@
 
 import * as XLSX from "xlsx";
+import { customAlphabet } from "nanoid";
 
 import {
   doc,
   writeBatch,
   collection,
   getDocs,
+  getDoc,
+  setDoc,
 } from "firebase/firestore";
 
 /* =====================================================
-   UPLOAD HỌC SINH - DEBUG FIRESTORE
+   SINH MÃ HỌC SINH NGẪU NHIÊN - 10 CHỮ SỐ
+===================================================== */
+
+const generateStudentId = customAlphabet("0123456789", 10);
+
+/* =====================================================
+   UPLOAD HỌC SINH
 ===================================================== */
 
 export const uploadStudents = async ({
@@ -37,7 +46,6 @@ export const uploadStudents = async ({
     }
 
     const yearKey = String(namHocKey).replace(/_/g, "-");
-
     const studentCollection = `HOSO_HOCSINH_${yearKey}`;
 
     /* ================= 2. LẤY FILE ================= */
@@ -53,9 +61,66 @@ export const uploadStudents = async ({
       return;
     }
 
-    let allRows = [];
+    /* ================= 3. LẤY TÊN LỚP TỪ FILE ================= */
 
-    /* ================= NORMALIZE ================= */
+    const fileClasses = [
+      ...new Set(
+        fileList
+          .map((f) =>
+            (f.webkitRelativePath || f.name)
+              .split("/")
+              .pop()
+              .replace(/\.[^/.]+$/, "")
+              .trim()
+          )
+          .filter(Boolean)
+      ),
+    ];
+
+    if (!fileClasses.length) {
+      throw new Error("Không xác định được tên lớp từ file Excel!");
+    }
+
+    console.log("Danh sách lớp từ tên file:", fileClasses);
+
+    /* ================= 4. GHI DANH SÁCH LỚP TRƯỚC ================= */
+
+    const yearDocId = yearKey.replace(/-/g, "_");
+
+    const classListRef = doc(
+      db,
+      "USERS",
+      username,
+      "DANHSACH_LOP",
+      yearDocId
+    );
+
+    const classSnap = await getDoc(classListRef);
+
+    const oldList = classSnap.exists()
+      ? classSnap.data().list || []
+      : [];
+
+    const updatedList = [
+      ...new Set([...oldList, ...fileClasses]),
+    ].sort((a, b) =>
+      a.localeCompare(b, "vi", { numeric: true })
+    );
+
+    await setDoc(
+      classListRef,
+      { list: updatedList },
+      { merge: true }
+    );
+
+    console.log(
+      `${LOG} ĐÃ GHI DANH SÁCH LỚP:`,
+      updatedList
+    );
+
+    /* ================= 5. ĐỌC EXCEL SAU KHI GHI LỚP ================= */
+
+    let allRows = [];
 
     const normalizeId = (id) =>
       String(id)
@@ -71,8 +136,6 @@ export const uploadStudents = async ({
     const makeKey = (lop, ma) =>
       `${normalizeClass(lop)}_${normalizeId(ma)}`;
 
-    /* ================= 3. ĐỌC EXCEL ================= */
-
     for (const f of fileList) {
       console.group(`${LOG} ĐỌC FILE: ${f.name}`);
 
@@ -84,12 +147,17 @@ export const uploadStudents = async ({
         .replace(/\.[^/.]+$/, "")
         .trim();
 
-      const workbook = XLSX.read(
-        await f.arrayBuffer()
-      );
+      const lop = normalizeClass(fileClass);
 
-      const sheet =
-        workbook.Sheets[workbook.SheetNames[0]];
+      const workbook = XLSX.read(await f.arrayBuffer());
+
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+      if (!sheet) {
+        console.warn("File không có trang tính!");
+        console.groupEnd();
+        continue;
+      }
 
       const rows = XLSX.utils.sheet_to_json(sheet, {
         defval: "",
@@ -105,31 +173,24 @@ export const uploadStudents = async ({
       let invalidCount = 0;
 
       rows.forEach((item) => {
-        const ma =
+        let ma =
           item["Mã học sinh"] ||
           item["MÃ HỌC SINH"] ||
           item.maDinhDanh;
+
+        if (!ma || !String(ma).trim()) {
+          ma = generateStudentId();
+        }
 
         const ten =
           item["Họ và tên"] ||
           item["HỌ VÀ TÊN"] ||
           item.hoVaTen;
 
-        if (!ma || !ten) {
+        if (!ten || !String(ten).trim()) {
           invalidCount++;
           return;
         }
-
-        let rawLop =
-          item["Lớp"] ||
-          item["LỚP"] ||
-          item.lop;
-
-        if (!rawLop) {
-          rawLop = fileClass;
-        }
-
-        const lop = normalizeClass(rawLop);
 
         allRows.push({
           ma: normalizeId(ma),
@@ -145,17 +206,19 @@ export const uploadStudents = async ({
         validCount++;
       });
 
+      console.log("Số học sinh hợp lệ:", validCount);
+      console.log("Số dòng không hợp lệ:", invalidCount);
+
       console.groupEnd();
     }
 
+    /* ================= 6. KIỂM TRA DỮ LIỆU ================= */
+
     if (!allRows.length) {
-      console.error(
-        `${LOG} Không tìm thấy học sinh hợp lệ trong Excel!`
-      );
-      return;
+      throw new Error("Không tìm thấy học sinh hợp lệ trong Excel!");
     }
 
-    /* ================= 4. SOURCE SET ================= */
+    /* ================= 7. SOURCE SET ================= */
 
     const sourceSet = new Set(
       allRows.map((r) => makeKey(r.lop, r.ma))
@@ -165,7 +228,7 @@ export const uploadStudents = async ({
       ...new Set(allRows.map((r) => r.lop)),
     ];
 
-    /* ================= 5. ĐỌC FIRESTORE ================= */
+    /* ================= 8. ĐỌC FIRESTORE ================= */
 
     const targetSet = new Set();
 
@@ -188,11 +251,8 @@ export const uploadStudents = async ({
         const snap = await getDocs(studentRef);
 
         snap.forEach((studentDoc) => {
-          targetSet.add(
-            makeKey(lop, studentDoc.id)
-          );
+          targetSet.add(makeKey(lop, studentDoc.id));
         });
-
       } catch (error) {
         console.error("LỖI ĐỌC FIRESTORE:", {
           path,
@@ -207,7 +267,7 @@ export const uploadStudents = async ({
       console.groupEnd();
     }
 
-    /* ================= 6. SO SÁNH DỮ LIỆU ================= */
+    /* ================= 9. SO SÁNH DỮ LIỆU ================= */
 
     const missingKeys = [
       ...sourceSet,
@@ -223,7 +283,7 @@ export const uploadStudents = async ({
       return;
     }
 
-    /* ================= 7. LỌC HỌC SINH MỚI ================= */
+    /* ================= 10. LỌC HỌC SINH MỚI ================= */
 
     const missingKeySet = new Set(missingKeys);
 
@@ -240,30 +300,9 @@ export const uploadStudents = async ({
       ).values(),
     ];
 
-    /* ================= SUBJECT ================= */
-
-    const buildSubject = () => ({
-      dgtx: {},
-
-      ktdk: {
-        CN: {},
-        CKI: {},
-        GKI: {},
-        GKII: {},
-      },
-
-      ontap: {
-        CN: {},
-        CKI: {},
-        GKI: {},
-        GKII: {},
-      },
-    });
-
-    /* ================= 8. GHI FIRESTORE ================= */
+    /* ================= 11. GHI HỒ SƠ HỌC SINH ================= */
 
     const batchSize = 450;
-
     let done = 0;
 
     for (
@@ -282,15 +321,11 @@ export const uploadStudents = async ({
         `${LOG} GHI BATCH ${Math.floor(i / batchSize) + 1}`
       );
 
-
-      for (const {
-        ma,
-        ten,
-        lop,
-        stt,
-      } of chunk) {
+      for (const { ma, ten, lop } of chunk) {
         const path =
           `USERS/${username}/${studentCollection}/${lop}/HOCSINH/${ma}`;
+
+        console.log("GHI:", path);
 
         batch.set(
           doc(
@@ -310,11 +345,8 @@ export const uploadStudents = async ({
       }
 
       try {
-
         await batch.commit();
-
         done += chunk.length;
-
       } catch (error) {
         console.error("COMMIT THẤT BẠI:", {
           code: error.code,
@@ -327,16 +359,14 @@ export const uploadStudents = async ({
 
       if (onProgress) {
         onProgress(
-          Math.round(
-            (done / missingStudents.length) * 100
-          )
+          Math.round((done / missingStudents.length) * 100)
         );
       }
 
       console.groupEnd();
     }
 
-    /* ================= 9. ĐỌC LẠI FIRESTORE ================= */
+    /* ================= 12. KIỂM TRA SAU KHI GHI ================= */
 
     console.group(`${LOG} KIỂM TRA SAU KHI GHI`);
 
@@ -362,11 +392,11 @@ export const uploadStudents = async ({
         count: snap.size,
         empty: snap.empty,
       });
-
     }
 
-    console.groupEnd();
+    console.log("KẾT QUẢ KIỂM TRA:", verifyResult);
 
+    console.groupEnd();
     console.groupEnd();
 
   } catch (error) {

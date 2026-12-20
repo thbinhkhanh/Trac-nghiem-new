@@ -117,7 +117,7 @@ const EXAM_TYPES = {
     dateField: "ngayKiemTra",
     durationField: "thoiGianLamBai",
     hasWeek: false,
-    nestedBySubject: false,
+    nestedBySubject: true,
   },
 };
 
@@ -371,11 +371,11 @@ export default function TongHopKQ() {
     // =========================================
     // KTĐK: KHÔNG CÓ TUẦN
     // =========================================
-
     if (examType === "ktdk") {
       if (!hocKyCode) return [];
 
-      const node = d?.ktdk?.[hocKyCode] || {};
+      const subjectKey = getSubjectKey(selectedMon);
+      const node = d?.[subjectKey]?.ktdk?.[hocKyCode] || {};
 
       if (!hasScore(node.lyThuyet)) return [];
 
@@ -391,7 +391,7 @@ export default function TongHopKQ() {
           examType,
           collectionName: exam.collection,
           dataKey: exam.dataKey,
-          resultPath: `ktdk.${hocKyCode}`,
+          resultPath: `${subjectKey}.ktdk.${hocKyCode}`,
         },
       ];
     }
@@ -643,7 +643,8 @@ export default function TongHopKQ() {
           let fieldPath;
 
           if (ExamType === "ktdk") {
-            fieldPath = `ktdk.${hocKyCode}`;
+            const subjectKey = getSubjectKey(selectedMon);
+            fieldPath = `${subjectKey}.ktdk.${hocKyCode}`;
           } else {
             const activityPath = getActivityPath(ExamType);
 

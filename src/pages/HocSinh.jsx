@@ -182,18 +182,8 @@ export default function HocSinh() {
   };
 
   // ================= CLASS STATE =================
-  const {
-    classes,
-    selectedClass,
-    setSelectedClass,
-    setClasses,
-  } = useSelectedClass();
-
-  const selectedClassRef = useRef(selectedClass);
-  selectedClassRef.current = selectedClass;
-
-  const setSelectedClassRef = useRef(setSelectedClass);
-  setSelectedClassRef.current = setSelectedClass;
+  const [classes, setClasses] = useState([]);
+  const [selectedClass, setSelectedClass] = useState("");
 
   // ================= STUDENT STATE =================
   const [students, setStudents] = useState([]);
@@ -351,13 +341,23 @@ export default function HocSinh() {
     }
 
     // KIỂM TRA ĐỊNH KỲ
-    if (mode === "ktdk") {
-      const hocKyCode = getHocKyCode();
+    // KIỂM TRA ĐỊNH KỲ
+if (mode === "ktdk") {
+  const hocKyCode = getHocKyCode();
 
-      if (!hocKyCode) return {};
+  if (!hocKyCode) return {};
 
-      return subjectData?.ktdk?.[hocKyCode] || {};
-    }
+  const result = subjectData?.ktdk?.[hocKyCode] || {};
+
+  console.log("KIỂM TRA KẾT QUẢ KTĐK:", {
+    studentId: data?.maDinhDanh,
+    subjectKey,
+    hocKyCode,
+    result,
+  });
+
+  return result;
+}
 
     // CÁC LOẠI KIỂM TRA THEO TUẦN
     const weekKey = `tuan_${week}`;
@@ -479,6 +479,9 @@ export default function HocSinh() {
       // Kiểm tra bài cũ
       case "ktbc":
         return data.diem ?? data.TN_diem ?? null;
+      
+      case "ktdk":
+        return data.lyThuyet ?? null;
 
       // Đấu trường kiến thức
       case "knowledge-arena":
@@ -592,7 +595,7 @@ export default function HocSinh() {
 
     if (!username || !namHocKey) {
       setClasses([]);
-      setSelectedClassRef.current("");
+      setSelectedClass("");
       return;
     }
 
@@ -625,28 +628,25 @@ export default function HocSinh() {
 
         setClasses(sortedClasses);
 
-        const currentClass = selectedClassRef.current;
         const configClass = String(config?.lop || "").trim();
 
-        let nextClass = "";
+        setSelectedClass((currentClass) => {
+          if (sortedClasses.includes(configClass)) {
+            return configClass;
+          }
 
-        if (sortedClasses.includes(currentClass)) {
-          nextClass = currentClass;
-        } else if (sortedClasses.includes(configClass)) {
-          nextClass = configClass;
-        } else {
-          nextClass = sortedClasses[0] || "";
-        }
+          if (sortedClasses.includes(currentClass)) {
+            return currentClass;
+          }
 
-        if (nextClass !== currentClass) {
-          setSelectedClassRef.current(nextClass);
-        }
+          return sortedClasses[0] || "";
+        });
       } catch (error) {
         console.error("Lỗi lấy danh sách lớp:", error);
 
         if (!cancelled) {
           setClasses([]);
-          setSelectedClassRef.current("");
+          setSelectedClass("");
         }
       }
     };
@@ -661,7 +661,6 @@ export default function HocSinh() {
     namHocKey,
     configLoading,
     config?.lop,
-    setClasses,
   ]);
 
   // ================= TẢI DANH SÁCH HỌC SINH =================

@@ -332,11 +332,6 @@ export default function DanhSachHS() {
       return;
     }
 
-    if (!selectedClass) {
-      e.target.value = null;
-      return;
-    }
-
     setUploading(true);
     setUploadProgress(0);
 
@@ -344,11 +339,18 @@ export default function DanhSachHS() {
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
 
+        // Lấy lớp từ tên file Excel
+        const fileClass = file.name
+          .replace(/\.[^/.]+$/, "")
+          .trim();
+
+        const classKey = normalizeClassKey(fileClass);
+
         await uploadStudents({
           file,
           db,
           username,
-          selectedClass,
+          selectedClass: fileClass,
           namHocKey,
 
           onProgress: (p) => {
@@ -359,23 +361,20 @@ export default function DanhSachHS() {
             setUploadProgress(global);
           },
         });
-      }
 
-      const classKey = normalizeClassKey(selectedClass);
+        // Đọc lại đúng lớp vừa tải lên
+        const classRef = collection(
+          db,
+          "USERS",
+          username,
+          studentCollection,
+          classKey,
+          "HOCSINH"
+        );
 
-      const classRef = collection(
-        db,
-        "USERS",
-        username,
-        studentCollection,
-        classKey,
-        "HOCSINH"
-      );
+        const snapshot = await getDocs(classRef);
 
-      const snapshot = await getDocs(classRef);
-
-      const studentList = snapshot.docs.map(
-        (docSnap) => {
+        const studentList = snapshot.docs.map((docSnap) => {
           const data = docSnap.data();
 
           return {
@@ -384,37 +383,41 @@ export default function DanhSachHS() {
             hoVaTen: data.hoVaTen || "",
             ghiChu: data.ghiChu || "",
           };
-        }
-      );
+        });
 
-      studentList.sort(compareFullNamesRightToLeft);
+        studentList.sort(compareFullNamesRightToLeft);
 
-      const sortedList = studentList.map(
-        (student, idx) => ({
-          ...student,
-          stt: idx + 1,
-        })
-      );
-
-      setStudents(sortedList);
-
-      if (typeof setStudentsForClass === "function") {
-        setStudentsForClass(
-          studentCollection,
-          classKey,
-          sortedList
+        const sortedList = studentList.map(
+          (student, idx) => ({
+            ...student,
+            stt: idx + 1,
+          })
         );
-      } else {
-        setStudentData((prev) => ({
-          ...prev,
-          [studentCollection]: {
-            ...(prev?.[studentCollection] || {}),
-            [classKey]: sortedList,
-          },
-        }));
+
+        // Cập nhật context theo từng lớp
+        if (typeof setStudentsForClass === "function") {
+          setStudentsForClass(
+            studentCollection,
+            classKey,
+            sortedList
+          );
+        } else {
+          setStudentData((prev) => ({
+            ...prev,
+            [studentCollection]: {
+              ...(prev?.[studentCollection] || {}),
+              [classKey]: sortedList,
+            },
+          }));
+        }
+
+        // Hiển thị lớp vừa tải lên
+        setStudents(sortedList);
+        setSelectedClass(fileClass);
       }
 
       setUploadProgress(100);
+
     } catch (err) {
       console.error("Lỗi import danh sách học sinh:", err);
       alert("Không thể nhập danh sách học sinh.");
