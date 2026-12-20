@@ -1308,16 +1308,23 @@ const handleActivityChange = async (e) => {
                       label="Đánh giá tuần"
                     />
 
-                    <FormControlLabel
-                      value="kiemtra"
-                      control={<Radio size="small" />}
-                      label="Kiểm tra định kì"
+                    <Divider
+                      sx={{
+                        my: 1.2,
+                        borderColor: "#e8eef6",
+                      }}
                     />
 
                     <FormControlLabel
                       value="ontap"
                       control={<Radio size="small" />}
                       label="Ôn tập"
+                    />
+
+                    <FormControlLabel
+                      value="kiemtra"
+                      control={<Radio size="small" />}
+                      label="Kiểm tra định kì"
                     />
 
                     <Divider

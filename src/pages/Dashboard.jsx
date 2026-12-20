@@ -215,13 +215,13 @@ export default function Dashboard({ isLoggedIn }) {
       icon: <AutoAwesomeRoundedIcon sx={{ fontSize: 24, color: "#c2185b" }} />,
       color: "#c2185b",
     },
-    {
+    /*{
       label: "Test đề",
       description: "Kiểm tra thử đề thi trước khi sử dụng",
       path: "/tracnghiem-test",
       icon: <BugReportRoundedIcon sx={{ fontSize: 24, color: "#6a1b9a" }} />,
       color: "#6a1b9a",
-    },
+    },*/
     {
       label: "Đề thi",
       description: "Chọn đề thi và đề ôn tập từ ngân hàng đề",

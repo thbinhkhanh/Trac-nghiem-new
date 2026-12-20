@@ -172,6 +172,31 @@ const formatExamTitle = (examName = "") => {
   } ${examLetter ? `(${examLetter})` : ""}`.trim();
 };
 
+// Format tên đề Ôn tập
+const formatOnTapTitle = (examName = "") => {
+  if (!examName) return "";
+
+  const name = examName.replace(/^quiz_/, "");
+  const parts = name.split("_");
+
+  const classPart =
+    parts.find((p) => /^lớp\s*\d+/i.test(p)) || "";
+
+  const classNumber = classPart.match(/\d+/)?.[0] || "";
+
+  const classIndex = parts.indexOf(classPart);
+
+  const subject = parts[classIndex + 1] || "";
+
+  const examType = parts.find((p) =>
+    /^(CKI|CKII|CN|GKI|GKII)$/i.test(p)
+  );
+
+  return `Ôn tập - ${subject} ${classNumber}${
+    examType ? ` - ${examType.toUpperCase()}` : ""
+  }`;
+};
+
 // Format tên đề Bài tập tuần
 const formatBtTitle = (examName = "") => {
   if (!examName) return "";
@@ -322,6 +347,14 @@ const OpenExamDialog = ({
     dialogExamType
   );
 
+  const hideYearFilter = [
+    "kiemtrabaicu",
+    "phieuhoctap",
+    "baitap",
+    "knowledge-arena",
+    "treasure-map",
+  ].includes(currentExamType);
+
   /* =====================
      NĂM HỌC
   ===================== */
@@ -363,11 +396,11 @@ const OpenExamDialog = ({
         case "kiemtra":
           return formatExamTitle(item.id);
 
+        case "ontap":
+          return formatOnTapTitle(item.id);
+
         case "baitap":
           return formatBtTitle(item.id);
-
-        case "ontap":
-          return `Ôn tập - ${item.id}`;
 
         case "knowledge-arena":
           return `Đấu trường kiến thức - ${getGameTitle(item)}`;
@@ -376,34 +409,22 @@ const OpenExamDialog = ({
           return `Đi tìm kho báu - ${getGameTitle(item)}`;
 
         case "phieuhoctap": {
-          const name = item.id.replace(
-            /^quiz_/,
-            ""
-          );
-
+          const name = item.id.replace(/^quiz_/, "");
           const parts = name.split("_");
 
           const classPart =
-            parts.find((p) =>
-              /^lớp\s*\d+/i.test(p)
-            ) || "";
+            parts.find((p) => /^lớp\s*\d+/i.test(p)) || "";
 
-          const classNumber =
-            classPart.match(/\d+/)?.[0] || "";
+          const classNumber = classPart.match(/\d+/)?.[0] || "";
 
-          const subject =
-            parts.find(
-              (p) =>
-                !/^lớp\s*\d+/i.test(p) &&
-                !/^\d+$/.test(p)
-            ) || "";
+          const classIndex = parts.indexOf(classPart);
+          const subject = parts[classIndex + 1] || "";
 
-          const week =
-            parts.find(
-              (p, index) =>
-                index > parts.indexOf(subject) &&
-                /^\d+$/.test(p)
-            ) || "";
+          const week = parts.find(
+            (p, index) =>
+              index > classIndex + 1 &&
+              /^\d+$/.test(p)
+          );
 
           return `Phiếu học tập - ${subject} ${classNumber}${
             week ? ` - Tuần ${week}` : ""
@@ -411,34 +432,22 @@ const OpenExamDialog = ({
         }
 
         case "kiemtrabaicu": {
-          const name = item.id.replace(
-            /^quiz_/,
-            ""
-          );
-
+          const name = item.id.replace(/^quiz_/, "");
           const parts = name.split("_");
 
           const classPart =
-            parts.find((p) =>
-              /^lớp\s*\d+/i.test(p)
-            ) || "";
+            parts.find((p) => /^lớp\s*\d+/i.test(p)) || "";
 
-          const classNumber =
-            classPart.match(/\d+/)?.[0] || "";
+          const classNumber = classPart.match(/\d+/)?.[0] || "";
 
-          const subject =
-            parts.find(
-              (p) =>
-                !/^lớp\s*\d+/i.test(p) &&
-                !/^\d+$/.test(p)
-            ) || "";
+          const classIndex = parts.indexOf(classPart);
+          const subject = parts[classIndex + 1] || "";
 
-          const week =
-            parts.find(
-              (p, index) =>
-                index > parts.indexOf(subject) &&
-                /^\d+$/.test(p)
-            ) || "";
+          const week = parts.find(
+            (p, index) =>
+              index > classIndex + 1 &&
+              /^\d+$/.test(p)
+          );
 
           return `Kiểm tra bài cũ - ${subject} ${classNumber}${
             week ? ` - Tuần ${week}` : ""
@@ -779,49 +788,48 @@ const OpenExamDialog = ({
 
             {/* NĂM HỌC */}
 
-            <FormControl
-              size="small"
-              sx={{ minWidth: 150 }}
-            >
-              <InputLabel>Năm học</InputLabel>
-
-              <Select
-                value={filterYear}
-                label="Năm học"
-                onChange={(e) => {
-                  const newYear = e.target.value;
-
-                  setFilterYear(newYear);
-                  setSelectedDoc("");
-
-                  fetchQuizList(
-                    currentExamType,
-                    newYear,
-                    filterClass
-                  );
-                }}
-                sx={{
-                  bgcolor: "#fff",
-                  borderRadius: "5px",
-                  "& .MuiOutlinedInput-notchedOutline": {
-                    borderColor: "#dbe2ea",
-                  },
-                  "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                    borderColor: "#1976d2",
-                    borderWidth: 2,
-                  },
-                }}
+            {!hideYearFilter && (
+              <FormControl
+                size="small"
+                sx={{ minWidth: 150 }}
               >
-                {years.map((y) => (
-                  <MenuItem
-                    key={y}
-                    value={y}
-                  >
-                    {y}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+                <InputLabel>Năm học</InputLabel>
+
+                <Select
+                  value={filterYear}
+                  label="Năm học"
+                  onChange={(e) => {
+                    const newYear = e.target.value;
+
+                    setFilterYear(newYear);
+                    setSelectedDoc("");
+
+                    fetchQuizList(
+                      currentExamType,
+                      newYear,
+                      filterClass
+                    );
+                  }}
+                  sx={{
+                    bgcolor: "#fff",
+                    borderRadius: "5px",
+                    "& .MuiOutlinedInput-notchedOutline": {
+                      borderColor: "#dbe2ea",
+                    },
+                    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                      borderColor: "#1976d2",
+                      borderWidth: 2,
+                    },
+                  }}
+                >
+                  {years.map((y) => (
+                    <MenuItem key={y} value={y}>
+                      {y}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
 
             {/* MÔN */}
 

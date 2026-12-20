@@ -28,6 +28,7 @@ import {
   deleteDoc,
   setDoc,
   doc,
+  getDoc,
 } from "firebase/firestore";
 
 import { db } from "../firebase";
@@ -336,20 +337,62 @@ export default function DeThi() {
   };
 
   // ================= TẠO ĐỀ ÔN TẬP =================
+  
   const handleCreateOnTap = async () => {
     try {
       if (!username) {
         throw new Error("Vui lòng đăng nhập!");
       }
 
+      if (!selectedExamsToCombine?.length) {
+        throw new Error("Vui lòng chọn đề để ghép!");
+      }
+
+      const mergedQuestions = [];
+
+      // Đọc và ghép câu hỏi từ các đề được chọn
+      for (const ex of selectedExamsToCombine) {
+        if (!ex?.id) continue;
+
+        const snap = await getDoc(
+          doc(db, "USERS", username, bankCollection, ex.id)
+        );
+
+        if (!snap.exists()) continue;
+
+        const data = snap.data();
+
+        if (!Array.isArray(data.questions)) continue;
+
+        data.questions.forEach((q, index) => {
+          if (!q || typeof q !== "object" || Array.isArray(q)) {
+            return;
+          }
+
+          mergedQuestions.push({
+            ...q,
+            mergeId: `${ex.id}_${index}`,
+            sourceExamId: ex.id,
+            sourceQuestionId: q.id ?? null,
+          });
+        });
+      }
+
+      if (mergedQuestions.length === 0) {
+        throw new Error("Các đề đã chọn không có câu hỏi hợp lệ!");
+      }
+
+      // Tạo thông tin đề theo hàm hiện tại
       const { docId, docData } = await createOnTapExam({
         selectedExams: selectedExamsToCombine,
         db,
         username,
         selectedYear,
         formatExamTitle,
+        mergedQuestions,
       });
 
+      // Giữ nguyên kiểm tra trùng
       const isExist = await checkDuplicateOnTap(
         db,
         username,
@@ -363,6 +406,7 @@ export default function DeThi() {
         return;
       }
 
+      // Giữ nguyên đường dẫn lưu
       await setDoc(
         accountDoc(onTapCollection, docId),
         docData
@@ -378,7 +422,10 @@ export default function DeThi() {
         message: "✅ Đã tạo đề ôn tập!",
         severity: "success",
       });
+
     } catch (err) {
+      console.error("Lỗi ghép đề ôn tập:", err);
+
       setSnackbar({
         open: true,
         message: err.message || "❌ Lỗi tạo đề ôn tập!",
@@ -386,6 +433,7 @@ export default function DeThi() {
       });
     }
   };
+
 
   // ================= GHI ĐÈ ĐỀ ÔN TẬP =================
   const handleOverwriteOnTap = async () => {
@@ -809,7 +857,7 @@ export default function DeThi() {
 
               <Box
                 sx={{
-                  height: 620,
+                  height: 450,
                   overflowY: "auto",
                   borderRadius: "5px",
                   border: "1px solid #e2e8f0",
