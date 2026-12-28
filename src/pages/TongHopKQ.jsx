@@ -109,17 +109,6 @@ const EXAM_TYPES = {
     nestedBySubject: true,
   },
 
-  ktdk: {
-    label: "Kiểm tra định kỳ",
-    collection: "KIEM_TRA_DINH_KI",
-    dataKey: "ktdk",
-    scoreField: "lyThuyet",
-    dateField: "ngayKiemTra",
-    durationField: "thoiGianLamBai",
-    hasWeek: false,
-    nestedBySubject: true,
-  },
-
   ontap: {
     label: "Ôn tập",
     collection: "ON_TAP",
@@ -130,6 +119,18 @@ const EXAM_TYPES = {
     hasWeek: false,
     nestedBySubject: true,
   },
+
+  ktdk: {
+    label: "Kiểm tra định kỳ",
+    collection: "KIEM_TRA_DINH_KI",
+    dataKey: "ktdk",
+    scoreField: "lyThuyet",
+    dateField: "ngayKiemTra",
+    durationField: "thoiGianLamBai",
+    hasWeek: false,
+    nestedBySubject: true,
+  },
+  
 };
 
 // =====================================================
@@ -1037,10 +1038,10 @@ export default function TongHopKQ() {
                     {[
                       { label: "STT", width: 50 },
                       { label: "Học sinh", width: 200 },
-                      { label: "Tổng điểm", width: 90 },
-                      { label: "Ngày làm", width: 110 },
+                      { label: "Tổng điểm", width: 90 },                                          
+                      { label: "Số lần", width: 85 },
                       { label: "Thời gian", width: 100 },
-                      { label: "Số lần làm", width: 85 },
+                      { label: "Ngày", width: 110 },
                       { label: "Xóa", width: 45 },
                     ].map((column) => (
                       <TableCell
@@ -1119,10 +1120,10 @@ export default function TongHopKQ() {
                             px: 1,
                             textAlign: "center",
                             border: "1px solid rgba(0,0,0,0.12)",
-                            whiteSpace: "nowrap",
+                            fontWeight: "bold",
                           }}
                         >
-                          {r.ngayHienThi}
+                          {ExamType === "ontap" ? r.soLanLam ?? "" : ""}
                         </TableCell>
 
                         <TableCell
@@ -1141,10 +1142,10 @@ export default function TongHopKQ() {
                             px: 1,
                             textAlign: "center",
                             border: "1px solid rgba(0,0,0,0.12)",
-                            fontWeight: "bold",
+                            whiteSpace: "nowrap",
                           }}
                         >
-                          {ExamType === "ontap" ? r.soLanLam ?? 0 : ""}
+                          {r.ngayHienThi}
                         </TableCell>
 
                         <TableCell
