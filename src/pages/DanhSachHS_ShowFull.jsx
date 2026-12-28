@@ -263,7 +263,9 @@ export default function DanhSachHS_ShowFull({
 
                 else if (mode === "ontap") {
                   chipProps =
+                    getScoreChip(score.diem) ||
                     getScoreChip(score.TN_diem) ||
+                    getStatusChip(score.status) ||
                     getStatusChip(score.TN_status);
                 }
 

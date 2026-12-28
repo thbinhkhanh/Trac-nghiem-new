@@ -695,22 +695,35 @@ if (mode === "ktdk") {
           };
         });
 
-        studentList.sort((a, b) => {
-          const sttA = Number(a.stt);
-          const sttB = Number(b.stt);
+        // SẮP XẾP TÊN TIẾNG VIỆT: TỪ PHẢI SANG TRÁI
+        const collator = new Intl.Collator("vi", {
+          sensitivity: "base",
+          numeric: true,
+        });
 
-          if (
-            Number.isFinite(sttA) &&
-            Number.isFinite(sttB) &&
-            sttA !== sttB
-          ) {
-            return sttA - sttB;
+        studentList.sort((a, b) => {
+          const nameA = String(a.hoVaTen || "")
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean);
+
+          const nameB = String(b.hoVaTen || "")
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean);
+
+          const maxLength = Math.max(nameA.length, nameB.length);
+
+          for (let i = 1; i <= maxLength; i++) {
+            const wordA = nameA[nameA.length - i] || "";
+            const wordB = nameB[nameB.length - i] || "";
+
+            const result = collator.compare(wordA, wordB);
+
+            if (result !== 0) return result;
           }
 
-          return String(a.hoVaTen).localeCompare(
-            String(b.hoVaTen),
-            "vi"
-          );
+          return 0;
         });
 
         studentList = studentList.map((student, index) => ({
@@ -1168,7 +1181,9 @@ if (mode === "ktdk") {
         mode
       );
 
-      if (completed) {
+      // ÔN TẬP: Cho phép học sinh làm lại dù đã có điểm.
+      // Các loại kiểm tra khác vẫn chặn nếu đã có kết quả.
+      if (completed && mode !== "ontap") {
         const diem = getCompletedScore(
           resultData,
           mode
@@ -1189,9 +1204,11 @@ if (mode === "ktdk") {
         setDoneMessage("");
         setOpenDoneDialog(true);
 
-        // QUAN TRỌNG: ĐÃ CÓ KẾT QUẢ THÌ DỪNG, KHÔNG MỞ ĐỀ
         return;
       }
+
+      // Chưa có kết quả hoặc là ÔN TẬP thì đều được mở đề.
+      navigateToExam(student, mode);
 
       // 5. CHỈ KHI CHƯA CÓ KẾT QUẢ MỚI MỞ ĐỀ
       navigateToExam(student, mode);
