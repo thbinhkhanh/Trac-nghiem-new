@@ -560,6 +560,7 @@ export default function TracNghiem() {
 
         // Các loại hoạt động đều lấy đích từ cấu hình.
         // Không tự tạo mã đề nếu quản trị đã lưu mã đề.
+       if (loaiKiemTra !== "kiemtra") {
         if (!collectionName) {
           throw new Error(
             `CONFIG chưa có collection cho loại ${loaiKiemTra}.`
@@ -571,6 +572,7 @@ export default function TracNghiem() {
             `CONFIG chưa có deTracNghiem cho loại ${loaiKiemTra}.`
           );
         }
+      }
 
           // ================= GET EXAM DOC ID =================
 
@@ -613,6 +615,7 @@ export default function TracNghiem() {
         // Ôn tập cho phép dùng kết quả do getQuizDocId dò được trong DE_ONTAP_{namHoc}
         if (
           loaiKiemTra !== "ontap" &&
+          loaiKiemTra !== "kiemtra" &&
           (docId !== configuredDocId ||
             finalCollectionName !== collectionName)
         ) {

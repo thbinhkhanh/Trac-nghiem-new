@@ -350,26 +350,104 @@ export const getQuizDocId = async ({
        DÙNG COLLECTION TRONG CONFIG
     ===================== */
 
+      /* =====================
+    9. KIỂM TRA ĐỊNH KỲ
+      DÒ MÃ ĐỀ TRONG DETHI
+      SAU ĐÓ MỞ ĐÚNG ĐỀ TRONG NGANHANG_DE
+    ===================== */
+
     if (
-      normalizedType === "kiemtra" ||
-      normalizedType === "kiemtradinhki" ||
-      configData.kiemTraDinhKi === true
-    ) {
-      const docId = selectedDocId;
+  normalizedType === "kiemtra" ||
+  normalizedType === "kiemtradinhki" ||
+  configData.kiemTraDinhKi === true
+) {
+  // 1. Xác định khối từ lớp học sinh
+  // Ví dụ: 2.5 -> 2, 3.2 -> 3, 4.8 -> 4, 5.1 -> 5
+  if (!classNumber) {
+    return showNotFound(
+      setNotFoundMessage,
+      "❌ Không xác định được khối lớp!"
+    );
+  }
 
-      if (!docId) {
-        return showNotFound(
-          setNotFoundMessage,
-          "❌ Chưa chọn đề kiểm tra định kỳ!"
-        );
-      }
+  if (!subject || !hocKiCode) {
+    return showNotFound(
+      setNotFoundMessage,
+      "❌ Thiếu thông tin môn học hoặc học kỳ!"
+    );
+  }
 
-      return await openExam(
-        configuredCollection,
-        docId,
-        `❌ Không tìm thấy đề kiểm tra định kỳ: ${docId}`
-      );
-    }
+  // 2. Tạo tiền tố mã đề theo khối, môn, học kỳ, năm học
+  // Ví dụ: quiz_Lớp 3_Tin học_CKI_26-27
+  const examPrefix = [
+    "quiz",
+    `Lớp ${classNumber}`,
+    subject,
+    hocKiCode,
+    yearKey,
+  ].join("_");
+
+  // 3. Collection chứa danh sách đề được chọn
+  const danhSachDeCollection = getYearCollection(
+    "DETHI",
+    currentYear
+  );
+
+  // 4. Tìm document đề được chọn trong DETHI
+  const selectedExam = await findExamDocument({
+    db,
+    username: currentUsername,
+    collectionName: danhSachDeCollection,
+    predicate: (item) =>
+      item.id === examPrefix ||
+      item.id.startsWith(`${examPrefix} (`),
+  });
+
+  if (!selectedExam) {
+    return showNotFound(
+      setNotFoundMessage,
+      `❌ Không tìm thấy đề được chọn: ${examPrefix}`
+    );
+  }
+
+  // 5. Lấy nguyên document ID, giữ cả hậu tố (A), (B)...
+  const selectedExamId = selectedExam.id;
+
+  // 6. Collection ngân hàng đề
+  const nganHangCollection = getYearCollection(
+    "NGANHANG_DE",
+    currentYear
+  );
+
+  // 7. Kiểm tra đúng document ID trong ngân hàng đề
+  const result = await checkExamDocument({
+    db,
+    username: currentUsername,
+    collectionName: nganHangCollection,
+    docId: selectedExamId,
+  });
+
+  if (!result) {
+    return showNotFound(
+      setNotFoundMessage,
+      `❌ Đề ${selectedExamId} đã được chọn nhưng không tồn tại trong ngân hàng đề!`
+    );
+  }
+
+  console.log("✅ Đã tìm thấy đề KTĐK:", {
+    lop: classValue,
+    khoi: classNumber,
+    mon: subject,
+    hocKy: hocKiCode,
+    namHoc: currentYear,
+    danhSachDeCollection,
+    nganHangCollection,
+    docId: selectedExamId,
+  });
+
+  // 8. Trả về đề trong NGANHANG_DE
+  return result;
+}
 
     /* =====================
 10. ÔN TẬP
