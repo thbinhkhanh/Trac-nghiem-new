@@ -1,5 +1,5 @@
 
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc } from "firebase/firestore";
 
 // =========================================
 // CHUẨN HÓA LOẠI ĐỀ
@@ -604,12 +604,25 @@ export const handleSubmitQuiz = async ({
         );
       }
 
+      // Đọc số lần làm trước đó
+      const oldSnap = await getDoc(hsRef);
+
+      const oldData = oldSnap.exists()
+        ? oldSnap.data()
+        : {};
+
+      const soLanLamCu =
+        Number(
+          oldData?.[subjectKey]?.[hocKiKey]?.soLanLam
+        ) || 0;
+
+      // Lưu kết quả mới và tăng số lần làm
       activityData = {
         [hocKiKey]: {
           diem: diemThang10,
           ngayLam: ngayKiemTra,
           thoiGianLamBai: durationStr,
-          soLanLam: 1,
+          soLanLam: soLanLamCu + 1,
         },
       };
     }

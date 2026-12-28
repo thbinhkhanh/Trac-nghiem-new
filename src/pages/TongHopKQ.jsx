@@ -428,6 +428,7 @@ export default function TongHopKQ() {
           diem: score,
           ngayHienThi: node.ngayLam || "",
           thoiGianLamBai: node.thoiGianLamBai || "",
+          soLanLam: node.soLanLam ?? 0,
           week: "",
           weekKey: "",
           examType,
@@ -1027,7 +1028,7 @@ export default function TongHopKQ() {
               component={Paper}
               sx={{
                 boxShadow: "none",
-                minWidth: 560,
+                minWidth: 645,
               }}
             >
               <Table size="small">
@@ -1039,6 +1040,7 @@ export default function TongHopKQ() {
                       { label: "Tổng điểm", width: 90 },
                       { label: "Ngày làm", width: 110 },
                       { label: "Thời gian", width: 100 },
+                      { label: "Số lần làm", width: 85 },
                       { label: "Xóa", width: 45 },
                     ].map((column) => (
                       <TableCell
@@ -1132,6 +1134,17 @@ export default function TongHopKQ() {
                           }}
                         >
                           {r.thoiGianLamBai}
+                        </TableCell>
+
+                        <TableCell
+                          sx={{
+                            px: 1,
+                            textAlign: "center",
+                            border: "1px solid rgba(0,0,0,0.12)",
+                            fontWeight: "bold",
+                          }}
+                        >
+                          {ExamType === "ontap" ? r.soLanLam ?? 0 : ""}
                         </TableCell>
 
                         <TableCell
