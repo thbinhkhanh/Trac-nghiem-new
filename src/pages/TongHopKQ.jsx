@@ -54,26 +54,16 @@ import { exportKetQuaExcel } from "../utils/exportKetQuaExcel";
 // =====================================================
 
 const EXAM_TYPES = {
-  dau_truong: {
-    label: "Đấu trường tri thức",
-    collection: "DAU_TRUONG_TRI_THUC",
-    dataKey: "dauTruongTriThuc",
-    scoreField: "DT_diem",
+  
+  ktbc: {
+    label: "Kiểm tra bài cũ",
+    collection: "KIEMTRA_BAICU",
+    dataKey: "ktbc",
+    scoreField: "diem",
     dateField: "ngayLam",
     durationField: "thoiGianLamBai",
     hasWeek: true,
-    nestedBySubject: false,
-  },
-
-  ban_do: {
-    label: "Bản đồ kho báu",
-    collection: "BAN_DO_KHO_BAU",
-    dataKey: "banDoKhoBau",
-    scoreField: "BDKB_diem",
-    dateField: "ngayLam",
-    durationField: "thoiGianLamBai",
-    hasWeek: true,
-    nestedBySubject: false,
+    nestedBySubject: true,
   },
 
   phieu_hoc_tap: {
@@ -85,17 +75,6 @@ const EXAM_TYPES = {
     durationField: "thoiGianLamBai",
     hasWeek: true,
     nestedBySubject: false,
-  },
-
-  ktbc: {
-    label: "Kiểm tra bài cũ",
-    collection: "KIEMTRA_BAICU",
-    dataKey: "ktbc",
-    scoreField: "diem",
-    dateField: "ngayLam",
-    durationField: "thoiGianLamBai",
-    hasWeek: true,
-    nestedBySubject: true,
   },
 
   bai_tap_tuan: {
@@ -130,7 +109,28 @@ const EXAM_TYPES = {
     hasWeek: false,
     nestedBySubject: true,
   },
-  
+
+  ban_do: {
+    label: "Bản đồ kho báu",
+    collection: "BAN_DO_KHO_BAU",
+    dataKey: "banDoKhoBau",
+    scoreField: "BDKB_diem",
+    dateField: "ngayLam",
+    durationField: "thoiGianLamBai",
+    hasWeek: true,
+    nestedBySubject: false,
+  },
+
+  dau_truong: {
+    label: "Đấu trường tri thức",
+    collection: "DAU_TRUONG_TRI_THUC",
+    dataKey: "dauTruongTriThuc",
+    scoreField: "DT_diem",
+    dateField: "ngayLam",
+    durationField: "thoiGianLamBai",
+    hasWeek: true,
+    nestedBySubject: false,
+  },
 };
 
 // =====================================================
@@ -202,7 +202,7 @@ export default function TongHopKQ() {
 
   const [selectedMon, setSelectedMon] = useState("Tin học");
 
-  const [ExamType, setExamType] = useState("dau_truong");
+  const [ExamType, setExamType] = useState("ktdk");
 
   const [selectedWeek, setSelectedWeek] = useState("all");
 
@@ -1038,8 +1038,10 @@ export default function TongHopKQ() {
                     {[
                       { label: "STT", width: 50 },
                       { label: "Học sinh", width: 200 },
-                      { label: "Tổng điểm", width: 90 },                                          
-                      { label: "Số lần", width: 85 },
+                      { label: "Tổng điểm", width: 90 },
+                      ...(ExamType === "ontap"
+                        ? [{ label: "Số lần", width: 85 }]
+                        : []),
                       { label: "Thời gian", width: 100 },
                       { label: "Ngày", width: 110 },
                       { label: "Xóa", width: 45 },
@@ -1115,16 +1117,18 @@ export default function TongHopKQ() {
                           {r.diem}
                         </TableCell>
 
-                        <TableCell
-                          sx={{
-                            px: 1,
-                            textAlign: "center",
-                            border: "1px solid rgba(0,0,0,0.12)",
-                            fontWeight: "bold",
-                          }}
-                        >
-                          {ExamType === "ontap" ? r.soLanLam ?? "" : ""}
-                        </TableCell>
+                        {ExamType === "ontap" && (
+                          <TableCell
+                            sx={{
+                              px: 1,
+                              textAlign: "center",
+                              border: "1px solid rgba(0,0,0,0.12)",
+                              fontWeight: "bold",
+                            }}
+                          >
+                            {r.soLanLam ?? ""}
+                          </TableCell>
+                        )}
 
                         <TableCell
                           sx={{
