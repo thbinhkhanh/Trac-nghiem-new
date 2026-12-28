@@ -558,7 +558,6 @@ export default function TracNghiem() {
           loadedConfig.deTracNghiem || ""
         ).trim();
 
-        // Các loại hoạt động đều lấy đích từ cấu hình.
         // Không tự tạo mã đề nếu quản trị đã lưu mã đề.
        if (loaiKiemTra !== "kiemtra") {
         if (!collectionName) {
