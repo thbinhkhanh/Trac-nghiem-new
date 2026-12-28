@@ -131,23 +131,23 @@ export default function DanhSachHS_ShowFull({
                 // =====================================================
 
                 if (mode === "ktdk") {
-                  const diem = score.lyThuyet;
-                  const phanTram = score.lyThuyetPhanTram;
+                  const diem = Number(score.lyThuyet);
 
                   if (
-                    diem !== null &&
-                    diem !== undefined &&
-                    !Number.isNaN(Number(diem))
+                    score.lyThuyet !== null &&
+                    score.lyThuyet !== undefined &&
+                    score.lyThuyet !== "" &&
+                    !Number.isNaN(diem)
                   ) {
                     let color = "warning";
 
-                    if (Number(phanTram) >= 85) {
+                    if (diem >= 4) {
                       color = "primary";
-                    } else if (Number(phanTram) >= 50) {
+                    } else if (diem >= 2.5) {
                       color = "secondary";
                     }
 
-                    chipProps = getScoreChip(diem, color);
+                    chipProps = getScoreChip(score.lyThuyet, color);
                   }
                 }
 

@@ -1453,15 +1453,19 @@ export default function GiaoVien() {
                           let chipProps = null;
 
                           if (mode === "ktdk") {
-                            const { lyThuyet, lyThuyetPhanTram } =
+                            const { lyThuyet } =
                               studentScores[student.maDinhDanh] || {};
 
-                            if (lyThuyet != null && lyThuyetPhanTram != null) {
+                            if (lyThuyet != null) {
                               let color = "warning";
-                              if (lyThuyetPhanTram >= 85) color = "primary";
-                              else if (lyThuyetPhanTram >= 50) color = "secondary";
 
-                              chipProps = { label: String(lyThuyet), color };
+                              if (lyThuyet >= 4) color = "primary";
+                              else if (lyThuyet >= 2.5) color = "secondary";
+
+                              chipProps = {
+                                label: String(lyThuyet),
+                                color,
+                              };
                             }
                           } else if (mode === "btt") {
                             const m =
