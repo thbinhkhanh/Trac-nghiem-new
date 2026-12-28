@@ -119,6 +119,17 @@ const EXAM_TYPES = {
     hasWeek: false,
     nestedBySubject: true,
   },
+
+  ontap: {
+    label: "Ôn tập",
+    collection: "ON_TAP",
+    dataKey: "ontap",
+    scoreField: "diem",
+    dateField: "ngayLam",
+    durationField: "thoiGianLamBai",
+    hasWeek: false,
+    nestedBySubject: true,
+  },
 };
 
 // =====================================================
@@ -396,6 +407,37 @@ export default function TongHopKQ() {
       ];
     }
 
+        // =========================================
+    // ÔN TẬP: ĐỌC THEO HỌC KỲ, KHÔNG CÓ TUẦN
+    // =========================================
+    if (examType === "ontap") {
+      if (!hocKyCode) return [];
+
+      const subjectKey = getSubjectKey(selectedMon);
+
+      const node = d?.[subjectKey]?.[hocKyCode] || {};
+
+      const score = node.diem ?? node.TN_diem;
+
+      if (!hasScore(score)) return [];
+
+      return [
+        {
+          docId: docSnap.id,
+          hoVaTen: d.hoVaTen || "",
+          diem: score,
+          ngayHienThi: node.ngayLam || "",
+          thoiGianLamBai: node.thoiGianLamBai || "",
+          week: "",
+          weekKey: "",
+          examType,
+          collectionName: exam.collection,
+          dataKey: exam.dataKey,
+          resultPath: `${subjectKey}.${hocKyCode}`,
+        },
+      ];
+    }
+
     // =========================================
     // CÁC LOẠI KIỂM TRA THEO TUẦN
     // =========================================
@@ -459,7 +501,10 @@ export default function TongHopKQ() {
       return;
     }
 
-    if (ExamType === "ktdk" && !hocKyCode) {
+    if (
+      ["ktdk", "ontap"].includes(ExamType) &&
+      !hocKyCode
+    ) {
       setResults([]);
       return;
     }
@@ -604,7 +649,10 @@ export default function TongHopKQ() {
   ) => {
     if (!username || !selectedClasses?.length) return;
 
-    if (ExamType === "ktdk" && !hocKyCode) return;
+    if (
+      ["ktdk", "ontap"].includes(ExamType) &&
+      !hocKyCode
+    ) return;
 
     try {
       setResults([]);
@@ -645,6 +693,11 @@ export default function TongHopKQ() {
           if (ExamType === "ktdk") {
             const subjectKey = getSubjectKey(selectedMon);
             fieldPath = `${subjectKey}.ktdk.${hocKyCode}`;
+
+          } else if (ExamType === "ontap") {
+            const subjectKey = getSubjectKey(selectedMon);
+            fieldPath = `${subjectKey}.${hocKyCode}`;
+
           } else {
             const activityPath = getActivityPath(ExamType);
 
